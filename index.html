@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Подземелье Талисманов</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', serif;
+    background: radial-gradient(ellipse at top, #2a1a3e 0%, #0d0512 70%);
+    color: #e8d8a8;
+    min-height: 100vh;
+    padding: 16px;
+    user-select: none;
+    overflow-x: hidden;
+  }
+  .game { max-width: 1200px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(180deg, #1a0f2a, #0d0512);
+    border: 2px solid #6b4a1a;
+    border-radius: 14px;
+    padding: 12px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 0 25px rgba(200,150,50,0.25);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .stat { display: flex; flex-direction: column; align-items: center; min-width: 88px; }
+  .stat span { color: #a89060; font-size: 12px; }
+  .stat strong { color: #ffd97a; font-size: 18px; text-shadow: 0 0 8px rgba(255,200,80,0.5); }
+
+  .header-actions {
+    display: flex; align-items: center; gap: 10px; margin-left: auto;
+  }
+  .save-indicator {
+    font-size: 11px; color: #6b5a3a; display: flex; align-items: center; gap: 4px;
+    transition: color 0.3s;
+  }
+  .save-indicator.saved { color: #4caf50; }
+  .reset-btn {
+    font-family: inherit; font-size: 11px; color: #a89060;
+    background: transparent; border: 1px solid #4a3018;
+    border-radius: 6px; padding: 4px 8px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { color: #ff6b6b; border-color: #6b1a1a; }
+
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  section {
+    background: linear-gradient(180deg, #1a0f2a, #100818);
+    border: 2px solid #4a3018;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+  }
+  h2 {
+    font-size: 15px; color: #ffd97a; margin-bottom: 12px;
+    letter-spacing: 1px; text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 8px; flex-wrap: wrap;
+  }
+  h2 .sub-info { font-size: 11px; color: #a89060; text-transform: none; letter-spacing: 0; font-weight: normal; }
+
+  /* BOSS */
+  .boss-area { grid-column: 1 / -1; text-align: center; }
+  .boss-name { font-size: 20px; color: #ffd97a; margin-bottom: 8px; text-shadow: 0 0 10px rgba(255,150,50,0.6); }
+  .boss-emoji { font-size: 80px; margin: 4px 0; display: inline-block; filter: drop-shadow(0 0 15px rgba(255,100,50,0.6)); }
+  .boss-emoji.hit { animation: shake 0.25s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0) scale(1); }
+    25% { transform: translateX(-10px) scale(1.08) rotate(-4deg); }
+    75% { transform: translateX(10px) scale(1.08) rotate(4deg); }
+  }
+  .hp-bar {
+    position: relative; height: 26px; background: #2a0f0f;
+    border: 2px solid #6b1a1a; border-radius: 13px;
+    overflow: hidden; margin: 8px auto; max-width: 520px;
+  }
+  .hp-fill {
+    height: 100%; background: linear-gradient(90deg, #ff2a2a, #ff7a1a);
+    transition: width 0.15s ease-out; box-shadow: 0 0 12px rgba(255,80,40,0.8);
+  }
+  .hp-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: bold; color: #fff;
+    text-shadow: 0 0 4px #000, 0 0 4px #000;
+  }
+  .boss-reward { font-size: 13px; color: #a89060; margin-top: 4px; }
+  .boss-reward b { color: #ffd97a; }
+
+  .attack-btn {
+    position: relative; margin-top: 10px; padding: 14px 40px;
+    font-family: inherit; font-size: 18px; font-weight: bold;
+    color: #fff; background: linear-gradient(180deg, #b02a2a, #6b1010);
+    border: 2px solid #ff7a1a; border-radius: 12px; cursor: pointer;
+    box-shadow: 0 0 20px rgba(255,100,30,0.5), inset 0 2px 6px rgba(255,200,100,0.3);
+    transition: transform 0.05s;
+  }
+  .attack-btn:hover { box-shadow: 0 0 30px rgba(255,120,40,0.8), inset 0 2px 6px rgba(255,200,100,0.4); }
+  .attack-btn:active { transform: scale(0.95); }
+  .attack-hint { display: block; font-size: 12px; color: #ffd97a; margin-top: 4px; font-weight: normal; }
+
+  /* FLOATING TEXT */
+  .float-text {
+    position: fixed; pointer-events: none; font-weight: bold; font-size: 18px;
+    z-index: 9999; animation: floatUp 0.8s ease-out forwards; text-shadow: 0 0 6px #000;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.3); }
+  }
+
+  /* CHESTS */
+  #chestsEl { max-height: 520px; overflow-y: auto; padding-right: 4px; }
+  #chestsEl::-webkit-scrollbar { width: 6px; }
+  #chestsEl::-webkit-scrollbar-thumb { background: #6b4a1a; border-radius: 3px; }
+
+  .chest {
+    display: flex; align-items: center; gap: 12px;
+    background: linear-gradient(90deg, #1a0f2a, #22142e);
+    border: 2px solid #4a3018; border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 10px; cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .chest:hover:not(.locked) { transform: translateX(4px); }
+  .chest.locked { opacity: 0.45; cursor: not-allowed; }
+  .chest-emoji { font-size: 34px; flex-shrink: 0; }
+  .chest-info { flex: 1; min-width: 0; }
+  .chest-name { font-size: 14px; color: #ffd97a; font-weight: bold; }
+  .chest-drops { font-size: 10.5px; color: #a89060; margin-top: 3px; line-height: 1.3; }
+  .chest-price { font-size: 14px; color: #ffd97a; font-weight: bold; white-space: nowrap; }
+  .chest.opening { animation: chestOpen 0.3s; }
+  @keyframes chestOpen {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.06); box-shadow: 0 0 30px rgba(255,200,80,0.8); }
+    100% { transform: scale(1); }
+  }
+
+  .chest-tier-common    { border-color: #6b4a1a; }
+  .chest-tier-uncommon  { border-color: #4caf50; }
+  .chest-tier-rare      { border-color: #2196f3; }
+  .chest-tier-epic      { border-color: #9c27b0; }
+  .chest-tier-legendary { border-color: #ff9800; box-shadow: 0 0 12px rgba(255,152,0,0.35); }
+  .chest-tier-mythic    { border-color: #ff4081; box-shadow: 0 0 16px rgba(255,64,129,0.5); background: linear-gradient(90deg, #1a0f2a, #2a0a24); }
+
+  /* TALISMANS */
+  .talismans {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px; max-height: 420px; overflow-y: auto; padding-right: 4px;
+  }
+  .talismans::-webkit-scrollbar { width: 6px; }
+  .talismans::-webkit-scrollbar-thumb { background: #6b4a1a; border-radius: 3px; }
+
+  .tal {
+    position: relative;
+    background: #1a0f2a; border: 2px solid; border-radius: 8px;
+    padding: 6px 4px; font-size: 11px; text-align: center;
+    animation: talAppear 0.35s ease-out;
+  }
+  @keyframes talAppear {
+    from { opacity: 0; transform: scale(0.7); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .tal-emoji { font-size: 22px; }
+  .tal-name { color: #e8d8a8; margin: 2px 0; font-size: 10px; line-height: 1.15; min-height: 22px; }
+  .tal-power { font-weight: bold; font-size: 11px; }
+  .tal-count {
+    position: absolute; top: 2px; right: 4px;
+    font-size: 10px; background: rgba(0,0,0,0.6);
+    color: #ffd97a; padding: 1px 5px; border-radius: 8px;
+    font-weight: bold; border: 1px solid #6b4a1a;
+  }
+
+  .rarity-common    { border-color: #9a9a9a; }
+  .rarity-common .tal-power    { color: #b0b0b0; }
+  .rarity-uncommon  { border-color: #4caf50; }
+  .rarity-uncommon .tal-power  { color: #4caf50; }
+  .rarity-rare      { border-color: #2196f3; box-shadow: 0 0 8px rgba(33,150,243,0.4); }
+  .rarity-rare .tal-power      { color: #4fc3f7; }
+  .rarity-epic      { border-color: #9c27b0; box-shadow: 0 0 10px rgba(156,39,176,0.5); }
+  .rarity-epic .tal-power      { color: #c158d6; }
+  .rarity-legendary { border-color: #ff9800; box-shadow: 0 0 14px rgba(255,152,0,0.6); background: linear-gradient(135deg, #1a0f2a, #2a1a0a); }
+  .rarity-legendary .tal-power { color: #ffb74d; }
+  .rarity-mythic    { border-color: #ff4081; box-shadow: 0 0 16px rgba(255,64,129,0.7); background: linear-gradient(135deg, #1a0f2a, #2a0a24); }
+  .rarity-mythic .tal-power    { color: #ff6b9d; }
+
+  .empty-msg { font-size: 12px; color: #6b5a3a; text-align: center; padding: 20px; font-style: italic; grid-column: 1 / -1; }
+
+  /* TOASTS */
+  .toast-container {
+    position: fixed; top: 16px; right: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 9998; max-width: 300px;
+  }
+  .toast {
+    background: linear-gradient(90deg, #1a0f2a, #2a1a3e);
+    border: 2px solid #6b4a1a; border-radius: 10px;
+    padding: 10px 14px; font-size: 13px; color: #e8d8a8;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    animation: toastIn 0.3s ease-out;
+    display: flex; align-items: center; gap: 8px;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(40px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .toast.win { border-color: #ffd97a; box-shadow: 0 0 20px rgba(255,200,80,0.5); }
+  .toast.mythic { border-color: #ff4081; box-shadow: 0 0 24px rgba(255,64,129,0.6); }
+  .toast .t-emoji { font-size: 22px; flex-shrink: 0; }
+  .toast .t-new { color: #4caf50; font-weight: bold; font-size: 10px; }
+</style>
+</head>
+<body>
+<div class="game">
+  <header>
+    <div class="stat"><span>💰 Золото</span><strong id="goldEl">0</strong></div>
+    <div class="stat"><span>⚔️ Урон</span><strong id="dmgEl">1</strong></div>
+    <div class="stat"><span>💥 За клик</span><strong id="gpcEl">1</strong></div>
+    <div class="stat"><span>🏆 Босс №</span><strong id="bossLvlEl">1</strong></div>
+    <div class="stat"><span>🎒 Талисманов</span><strong id="talCountEl">0</strong></div>
+    <div class="stat"><span>📖 Коллекция</span><strong id="talCollEl">0/70</strong></div>
+    <div class="header-actions">
+      <div class="save-indicator" id="saveIndicator">💾 Автосохранение</div>
+      <button class="reset-btn" id="resetBtn" title="Сбросить весь прогресс">🗑️ Сброс</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="boss-area">
+      <div class="boss-name" id="bossName">Крысиный король</div>
+      <div class="boss-emoji" id="bossEmoji">🐀</div>
+      <div class="hp-bar">
+        <div class="hp-fill" id="hpFill" style="width:100%"></div>
+        <div class="hp-text" id="hpText">50 / 50</div>
+      </div>
+      <div class="boss-reward">Награда за победу: <b id="rewardEl">30</b> 💰</div>
+      <button class="attack-btn" id="attackBtn">
+        ⚔️ Атаковать!
+        <span class="attack-hint">+<span id="hintDmg">1</span>⚔️  +<span id="hintGpc">1</span>💰</span>
+      </button>
+    </section>
+
+    <section>
+      <h2>🛒 Сундуки <span class="sub-info" id="chestsHint"></span></h2>
+      <div id="chestsEl"></div>
+    </section>
+
+    <section>
+      <h2>🎒 Талисманы <span class="sub-info" id="talInfo"></span></h2>
+      <div class="talismans" id="talismansEl"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast-container" id="toastEl"></div>
+
+<script>
+// ====== БОССЫ ======
+const BOSSES = [
+  { name: "Крысиный король",     emoji: "🐀", hp: 50,       reward: 30 },
+  { name: "Скелет-воин",         emoji: "💀", hp: 200,      reward: 80 },
+  { name: "Гоблин-шаман",        emoji: "👹", hp: 800,      reward: 250 },
+  { name: "Зомби-гигант",        emoji: "🧟", hp: 3000,     reward: 800 },
+  { name: "Демон-страж",         emoji: "👿", hp: 12000,    reward: 2500 },
+  { name: "Лич-повелитель",      emoji: "🧙", hp: 50000,    reward: 8000 },
+  { name: "Древний дракон",      emoji: "🐉", hp: 200000,   reward: 25000 },
+  { name: "Король Бездны",       emoji: "👑", hp: 800000,   reward: 80000 },
+  { name: "Владыка Тьмы",        emoji: "🦹", hp: 3000000,  reward: 250000 },
+  { name: "Павший бог",          emoji: "⚡", hp: 12000000, reward: 800000 },
+];
+
+// ====== ТАЛИСМАНЫ ======
+const TALISMANS = {
+  common: {
+    names: [
+      "Клык крысы", "Кость скелета", "Глаз летучей мыши", "Пепел паука",
+      "Хвост ящерицы", "Перо ворона", "Ржавая цепь", "Зуб гоблина",
+      "Лапа жабы", "Обрывок паутины", "Слизь червя", "Коготь мыши"
+    ],
+    emojis: ["🦷","🦴","👁️","🕷️","🦎","🪶","⛓️","🦷","🐸","🕸️","🪱","🐭"],
+    minPower: 1, maxPower: 3,
+  },
+  uncommon: {
+    names: [
+      "Глаз гоблина", "Печать зомби", "Клык волка", "Яд паука",
+      "Рог оленя", "Чешуя змеи", "Кость орка", "Панцирь скарабея",
+      "Хвост скорпиона", "Клюв гарпии", "Клык кабана", "Перо феникса"
+    ],
+    emojis: ["👺","🧟","🐺","🕸️","🦌","🐍","💀","🪲","🦂","🦅","🐗","🪶"],
+    minPower: 5, maxPower: 20,
+  },
+  rare: {
+    names: [
+      "Сердце демона", "Кристалл лича", "Коготь дракона", "Пламя саламандры",
+      "Рог единорога", "Глаз василиска", "Чешуя дракона", "Клык гидры",
+      "Печать архимага", "Сосуд душ", "Перо грифона", "Клык мантикоры"
+    ],
+    emojis: ["❤️‍🔥","💠","🐉","🔥","🦄","🐍","🐲","🐍","🧙","👻","🦅","🦁"],
+    minPower: 50, maxPower: 200,
+  },
+  epic: {
+    names: [
+      "Душа дракона", "Реликвия титана", "Око провидца", "Громобой",
+      "Сердце феникса", "Кристалл бездны", "Рог демона", "Корона короля-лича",
+      "Кровь дракона", "Слеза ангела", "Печать первородных", "Глаз титана"
+    ],
+    emojis: ["🔥","⚡","🔮","🌩️","🔥","💎","👹","👑","🩸","💧","🌀","👁️"],
+    minPower: 500, maxPower: 2000,
+  },
+  legendary: {
+    names: [
+      "Око богов", "Венец бездны", "Сердце мира", "Слеза творца",
+      "Молот грома", "Ключ от врат ада", "Пламя творения", "Кровь титанов",
+      "Сфера пустоты", "Корона павших", "Осколок реальности", "Глаз судьбы"
+    ],
+    emojis: ["👁️‍🗨️","👑","💫","💧","⚡","🔑","🔥","🩸","🌀","👑","💎","👁️"],
+    minPower: 5000, maxPower: 20000,
+  },
+  mythic: {
+    names: [
+      "Искра творца", "Ядро бездны", "Чаша бессмертия", "Песочные часы времени",
+      "Сердце вселенной", "Ключ мироздания", "Венец богов", "Душа мира",
+      "Скипетр творца", "Око всевидящего"
+    ],
+    emojis: ["✨","🌀","🏆","⏳","💗","🔑","👑","🌍","🪄","👁️"],
+    minPower: 50000, maxPower: 200000,
+  },
+};
+
+const RARITY_NAMES = {
+  common: "Обычный", uncommon: "Необычный", rare: "Редкий",
+  epic: "Эпический", legendary: "Легендарный", mythic: "Мифический",
+};
+const RARITY_ORDER = { mythic: 0, legendary: 1, epic: 2, rare: 3, uncommon: 4, common: 5 };
+
+// ====== СУНДУКИ ======
+const CHESTS = [
+  {
+    id: "wood", name: "Деревянный сундук", emoji: "📦", price: 15,
+    tier: "common",
+    drops: [
+      { rarity: "common",    chance: 70 },
+      { rarity: "uncommon",  chance: 25 },
+      { rarity: "rare",      chance: 5  },
+    ],
+    desc: "Обычный • Необычный • Редкий",
+  },
+  {
+    id: "iron", name: "Железный сундук", emoji: "🧰", price: 150,
+    tier: "uncommon",
+    drops: [
+      { rarity: "uncommon",  chance: 55 },
+      { rarity: "rare",      chance: 35 },
+      { rarity: "epic",      chance: 8  },
+      { rarity: "legendary", chance: 2  },
+    ],
+    desc: "Необычный • Редкий • Эпический • Легендарный",
+  },
+  {
+    id: "silver", name: "Серебряный сундук", emoji: "🥈", price: 1200,
+    tier: "rare",
+    drops: [
+      { rarity: "rare",      chance: 50 },
+      { rarity: "epic",      chance: 40 },
+      { rarity: "legendary", chance: 9  },
+      { rarity: "mythic",    chance: 1  },
+    ],
+    desc: "Редкий • Эпический • Легендарный • Мифический",
+  },
+  {
+    id: "gold", name: "Золотой сундук", emoji: "🥇", price: 10000,
+    tier: "epic",
+    drops: [
+      { rarity: "epic",      chance: 55 },
+      { rarity: "legendary", chance: 40 },
+      { rarity: "mythic",    chance: 5  },
+    ],
+    desc: "Эпический • Легендарный • Мифический",
+  },
+  {
+    id: "platinum", name: "Платиновый сундук", emoji: "💠", price: 80000,
+    tier: "epic",
+    drops: [
+      { rarity: "epic",      chance: 30 },
+      { rarity: "legendary", chance: 55 },
+      { rarity: "mythic",    chance: 15 },
+    ],
+    desc: "Эпический • Легендарный • Мифический (повышенные шансы)",
+  },
+  {
+    id: "diamond", name: "Алмазный сундук", emoji: "💎", price: 600000,
+    tier: "legendary",
+    drops: [
+      { rarity: "legendary", chance: 55 },
+      { rarity: "mythic",    chance: 45 },
+    ],
+    desc: "Легендарный • Мифический (только высокие редкости!)",
+  },
+  {
+    id: "mythic", name: "Мифический сундук", emoji: "👑", price: 4000000,
+    tier: "mythic",
+    drops: [
+      { rarity: "legendary", chance: 30 },
+      { rarity: "mythic",    chance: 70 },
+    ],
+    desc: "Легендарный • Мифический (максимальные шансы)",
+  },
+];
+
+// ====== СОХРАНЕНИЕ ======
+const SAVE_KEY = "talisman_dungeon_save_v1";
+const SAVE_VERSION = 1;
+
+// ====== СОСТОЯНИЕ ======
+const state = {
+  gold: 0,
+  bossIndex: 0,
+  bossHp: 0,
+  bossMaxHp: 0,
+  talismans: {},
+  totalPower: 0,
+  totalCount: 0,
+};
+
+const TOTAL_UNIQUE = Object.values(TALISMANS).reduce((s, r) => s + r.names.length, 0);
+
+// ====== УТИЛИТЫ ======
+function fmt(n) {
+  n = Math.floor(n);
+  if (n < 1000) return n.toString();
+  if (n < 1e6) return (n / 1e3).toFixed(2) + "K";
+  if (n < 1e9) return (n / 1e6).toFixed(2) + "M";
+  if (n < 1e12) return (n / 1e9).toFixed(2) + "B";
+  if (n < 1e15) return (n / 1e12).toFixed(2) + "T";
+  if (n < 1e18) return (n / 1e15).toFixed(2) + "Qa";
+  return (n / 1e18).toFixed(2) + "Qi";
+}
+
+function getBoss(index) {
+  if (index < BOSSES.length) return BOSSES[index];
+  const base = BOSSES[BOSSES.length - 1];
+  const scale = Math.pow(4, index - BOSSES.length + 1);
+  return {
+    name: `Босс Бездны ур.${index + 1}`,
+    emoji: "☠️",
+    hp: Math.floor(base.hp * scale),
+    reward: Math.floor(base.reward * scale),
+  };
+}
+
+function damage() { return 1 + state.totalPower; }
+function goldPerClick() { return 1 + Math.floor(state.totalPower / 5); }
+
+// ====== ЛОГИКА СОХРАНЕНИЯ ======
+let saveTimeout = null;
+let indicatorTimeout = null;
+
+function doSave() {
+  try {
+    const data = {
+      v: SAVE_VERSION,
+      gold: state.gold,
+      bossIndex: state.bossIndex,
+      bossHp: state.bossHp,
+      talismans: state.talismans,
+      totalPower: state.totalPower,
+      totalCount: state.totalCount,
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    flashSavedIndicator();
+  } catch (e) {
+    // localStorage может быть недоступен (приватный режим и т.п.)
+    console.warn("Не удалось сохранить:", e);
+  }
+}
+
+function saveState(immediate = false) {
+  if (immediate) {
+    clearTimeout(saveTimeout);
+    doSave();
+    return;
+  }
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(doSave, 400);
+}
+
+function flashSavedIndicator() {
+  const el = document.getElementById("saveIndicator");
+  el.classList.add("saved");
+  el.textContent = "✅ Сохранено";
+  clearTimeout(indicatorTimeout);
+  indicatorTimeout = setTimeout(() => {
+    el.classList.remove("saved");
+    el.textContent = "💾 Автосохранение";
+  }, 1200);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || d.v !== SAVE_VERSION) return false;
+
+    state.gold = Math.max(0, Number(d.gold) || 0);
+    state.bossIndex = Math.max(0, Math.floor(Number(d.bossIndex) || 0));
+    state.talismans = (d.talismans && typeof d.talismans === "object") ? d.talismans : {};
+    state.totalPower = Math.max(0, Number(d.totalPower) || 0);
+    state.totalCount = Math.max(0, Number(d.totalCount) || 0);
+
+    // Пересчитываем HP босса от индекса
+    const b = getBoss(state.bossIndex);
+    state.bossMaxHp = b.hp;
+    const savedHp = Number(d.bossHp);
+    if (Number.isFinite(savedHp) && savedHp > 0 && savedHp <= b.hp) {
+      state.bossHp = savedHp;
+    } else {
+      state.bossHp = b.hp;
+    }
+    return true;
+  } catch (e) {
+    console.warn("Не удалось загрузить сохранение:", e);
+    return false;
+  }
+}
+
+function resetGame() {
+  if (!confirm("Сбросить весь прогресс? Это действие нельзя отменить.")) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch(e) {}
+  state.gold = 0;
+  state.bossIndex = 0;
+  state.talismans = {};
+  state.totalPower = 0;
+  state.totalCount = 0;
+  initBoss();
+  render();
+  showToast(`<span class="t-emoji">🗑️</span><div>Прогресс сброшен</div>`, "");
+  doSave();
+}
+
+// ====== ЛОГИКА БОЯ ======
+function initBoss() {
+  const b = getBoss(state.bossIndex);
+  state.bossHp = b.hp;
+  state.bossMaxHp = b.hp;
+}
+
+function attack(ev) {
+  const dmg = damage();
+  const gpc = goldPerClick();
+
+  state.gold += gpc;
+  state.bossHp -= dmg;
+
+  const bossEmoji = document.getElementById("bossEmoji");
+  bossEmoji.classList.remove("hit");
+  void bossEmoji.offsetWidth;
+  bossEmoji.classList.add("hit");
+
+  spawnFloat(ev, `+${fmt(gpc)}💰`, "#ffd97a");
+  spawnFloat(ev, `-${fmt(dmg)}⚔️`, "#ff5a5a");
+
+  if (state.bossHp <= 0) {
+    const defeated = getBoss(state.bossIndex);
+    state.gold += defeated.reward;
+    showToast(
+      `<span class="t-emoji">🏆</span><div><b>${defeated.name}</b> побеждён!<br>+${fmt(defeated.reward)} 💰</div>`,
+      "win"
+    );
+    state.bossIndex++;
+    const nb = getBoss(state.bossIndex);
+    state.bossHp = nb.hp;
+    state.bossMaxHp = nb.hp;
+    saveState(true); // сохраняем сразу после победы
+  } else {
+    saveState();
+  }
+
+  render();
+}
+
+function spawnFloat(ev, text, color) {
+  const el = document.createElement("div");
+  el.className = "float-text";
+  el.textContent = text;
+  el.style.color = color;
+  const x = (ev && ev.clientX) || (window.innerWidth / 2);
+  const y = (ev && ev.clientY) || (window.innerHeight / 2);
+  el.style.left = (x - 20 + (Math.random() * 40 - 20)) + "px";
+  el.style.top = (y - 20) + "px";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+// ====== СУНДУКИ ======
+function rollDrop(chest) {
+  const total = chest.drops.reduce((s, d) => s + d.chance, 0);
+  let r = Math.random() * total;
+  let rarity = chest.drops[0].rarity;
+  for (const d of chest.drops) {
+    if (r < d.chance) { rarity = d.rarity; break; }
+    r -= d.chance;
+  }
+  const pool = TALISMANS[rarity];
+  const idx = Math.floor(Math.random() * pool.names.length);
+  const power = Math.floor(pool.minPower + Math.random() * (pool.maxPower - pool.minPower + 1));
+  return { name: pool.names[idx], emoji: pool.emojis[idx], power, rarity };
+}
+
+function buyChest(chest, ev) {
+  if (state.gold < chest.price) {
+    showToast(`Недостаточно золота! Нужно ${fmt(chest.price)} 💰`, "");
+    return;
+  }
+  state.gold -= chest.price;
+
+  const tal = rollDrop(chest);
+  const key = tal.rarity + "|" + tal.name;
+  let isNew = false;
+
+  if (state.talismans[key]) {
+    state.talismans[key].count++;
+  } else {
+    state.talismans[key] = { ...tal, count: 1 };
+    isNew = true;
+  }
+  state.totalPower += tal.power;
+  state.totalCount++;
+
+  const chestEl = ev.currentTarget;
+  chestEl.classList.remove("opening");
+  void chestEl.offsetWidth;
+  chestEl.classList.add("opening");
+
+  const newBadge = isNew ? `<div class="t-new">НОВЫЙ!</div>` : "";
+  const toastClass = tal.rarity === "mythic" ? "mythic"
+                   : (tal.rarity === "legendary" || tal.rarity === "epic") ? "win"
+                   : "";
+  showToast(
+    `<span class="t-emoji">${tal.emoji}</span><div><b>${tal.name}</b> <span style="color:#ffd97a">(${RARITY_NAMES[tal.rarity]})</span>${newBadge}<br>+${fmt(tal.power)} ⚔️ мощи</div>`,
+    toastClass
+  );
+
+  saveState(true); // сохраняем сразу после покупки
+  render();
+}
+
+// ====== ОТРИСОВКА ======
+function renderBoss() {
+  const b = getBoss(state.bossIndex);
+  document.getElementById("bossName").textContent = b.name;
+  document.getElementById("bossEmoji").textContent = b.emoji;
+  document.getElementById("rewardEl").textContent = fmt(b.reward);
+  const pct = Math.max(0, (state.bossHp / state.bossMaxHp) * 100);
+  document.getElementById("hpFill").style.width = pct + "%";
+  document.getElementById("hpText").textContent = `${fmt(Math.max(0, state.bossHp))} / ${fmt(state.bossMaxHp)}`;
+  document.getElementById("bossLvlEl").textContent = state.bossIndex + 1;
+}
+
+function renderTalismans() {
+  const el = document.getElementById("talismansEl");
+  const list = Object.values(state.talismans);
+
+  const info = document.getElementById("talInfo");
+  info.textContent = `Уникальных: ${list.length}/${TOTAL_UNIQUE} • Всего: ${state.totalCount}`;
+
+  if (list.length === 0) {
+    el.innerHTML = `<div class="empty-msg">Пока пусто. Открывай сундуки!</div>`;
+    return;
+  }
+
+  list.sort((a, b) =>
+    RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity] ||
+    b.power - a.power ||
+    b.count - a.count
+  );
+
+  el.innerHTML = list.map(t => `
+    <div class="tal rarity-${t.rarity}">
+      ${t.count > 1 ? `<div class="tal-count">×${t.count}</div>` : ""}
+      <div class="tal-emoji">${t.emoji}</div>
+      <div class="tal-name">${t.name}</div>
+      <div class="tal-power">+${fmt(t.power)} ⚔️</div>
+    </div>
+  `).join("");
+}
+
+function renderChests() {
+  const el = document.getElementById("chestsEl");
+  el.innerHTML = "";
+  CHESTS.forEach(c => {
+    const canAfford = state.gold >= c.price;
+    const div = document.createElement("div");
+    div.className = "chest chest-tier-" + c.tier + (canAfford ? "" : " locked");
+    div.innerHTML = `
+      <div class="chest-emoji">${c.emoji}</div>
+      <div class="chest-info">
+        <div class="chest-name">${c.name}</div>
+        <div class="chest-drops">${c.desc}</div>
+      </div>
+      <div class="chest-price">${fmt(c.price)} 💰</div>
+    `;
+    div.onclick = (ev) => buyChest(c, ev);
+    el.appendChild(div);
+  });
+}
+
+function renderHeader() {
+  document.getElementById("goldEl").textContent = fmt(state.gold);
+  document.getElementById("dmgEl").textContent = fmt(damage());
+  document.getElementById("gpcEl").textContent = fmt(goldPerClick());
+  document.getElementById("talCountEl").textContent = state.totalCount;
+  document.getElementById("talCollEl").textContent = `${Object.keys(state.talismans).length}/${TOTAL_UNIQUE}`;
+  document.getElementById("hintDmg").textContent = fmt(damage());
+  document.getElementById("hintGpc").textContent = fmt(goldPerClick());
+}
+
+function render() {
+  renderHeader();
+  renderBoss();
+  renderTalismans();
+  renderChests();
+}
+
+// ====== ТОСТЫ ======
+function showToast(html, cls) {
+  const cont = document.getElementById("toastEl");
+  const t = document.createElement("div");
+  t.className = "toast " + (cls || "");
+  t.innerHTML = html;
+  cont.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = "opacity 0.3s, transform 0.3s";
+    t.style.opacity = "0";
+    t.style.transform = "translateX(40px)";
+    setTimeout(() => t.remove(), 300);
+  }, 2400);
+  while (cont.children.length > 6) cont.firstChild.remove();
+}
+
+// ====== СТАРТ ======
+document.getElementById("attackBtn").addEventListener("click", attack);
+document.getElementById("resetBtn").addEventListener("click", resetGame);
+document.getElementById("chestsHint").textContent = `Всего типов: ${CHESTS.length}`;
+
+// Загружаем сохранение, иначе создаём нового босса
+const loaded = loadState();
+if (!loaded) initBoss();
+render();
+
+// Сохраняем перед закрытием/обновлением страницы
+window.addEventListener("beforeunload", () => {
+  try { doSave(); } catch(e) {}
+});
+// И при уходе с вкладки (мобильные браузеры)
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) saveState(true);
+});
+</script>
+</body>
+</html>
